@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Proctored Exam System</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- MediaPipe Face Mesh CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 AI Proctored Exam System</h1>
+            <p>Stay focused - Your exam is being monitored</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Video Feed Section -->
+            <div class="video-section">
+                <video class="input_video" autoplay></video>
+                <canvas class="output_canvas"></canvas>
+                <div id="camera-hint" class="camera-hint">Click <strong>Start Exam</strong> and allow camera permissions — video will appear here.</div>
+                <div id="status-indicator" class="status-indicator">
+                    <span id="status-text">Camera Initializing...</span>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="exam-info">
+                    <h2>Exam Dashboard</h2>
+                    
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <span class="label">Exam Time:</span>
+                            <span id="timer" class="value">00:00:00</span>
+                        </div>
+                        
+                        <div class="info-card warning-card">
+                            <span class="label">⚠️ Warnings:</span>
+                            <span id="warning-count" class="value">0</span>
+                        </div>
+                        
+                        <div class="info-card">
+                            <span class="label">Tab Switches:</span>
+                            <span id="tab-switch-count" class="value">0</span>
+                        </div>
+                    </div>
+
+                    <button id="start-exam-btn" class="start-btn">Start Exam</button>
+                    <button id="end-exam-btn" class="end-btn" disabled>End Exam</button>
+                </div>
+
+                <!-- Activity Log -->
+                <div class="log-section">
+                    <h3>📋 Activity Log</h3>
+                    <div id="activity-log" class="log-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warning Modal -->
+        <div id="warning-modal" class="modal">
+            <div class="modal-content">
+                <h2>⚠️ WARNING</h2>
+                <p id="warning-message">Please keep your eyes on the screen</p>
+                <button id="close-modal-btn" class="modal-btn">I Understand</button>
+            </div>
+        </div>
+
+        <!-- Cheating Alert Modal -->
+        <div id="cheating-modal" class="modal">
+            <div class="modal-content cheating-alert">
+                <h2>🚨 CHEATING DETECTED</h2>
+                <p id="cheating-message">Multiple faces detected!</p>
+                <button id="close-cheating-btn" class="modal-btn">Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio for alarm - Using Web Audio API -->
+    <audio id="alarm-sound" preload="auto"></audio>
+
+    <script>
+    // Generate alarm sound programmatically (no external file needed)
+    let audioContext;
+    
+    function initAudioContext() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+    
+    function createAlarmBeep() {
+        initAudioContext();
+        
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 850; // High-pitched beep
+        oscillator.type = 'square';
+        
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.4);
+    }
+    
+    // Override alarm element's play method
+    document.addEventListener('DOMContentLoaded', () => {
+        const alarmElement = document.getElementById('alarm-sound');
+        alarmElement.play = function() {
+            createAlarmBeep();
+            setTimeout(createAlarmBeep, 150);
+            setTimeout(createAlarmBeep, 300);
+            return Promise.resolve();
+        };
+    });
+    </script>
+
+    <script src="script.js"></script>
